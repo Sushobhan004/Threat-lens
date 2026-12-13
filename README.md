@@ -1,12 +1,12 @@
-# ThreatLens AI — AI-Based Network Attack Forecasting & Early Warning System
-> **"See the Threat Before It Strikes."**
+# CypherCast AI — AI-Powered Network Attack Forecasting and Early-Warning System
+> **"Forecast the Threat. Stay Ahead."**
 
-ThreatLens AI is a production-grade cybersecurity intelligence platform that analyzes real network telemetry, detects malicious behavior, identifies attack categories, spots behavioral anomalies, and forecasts the probability of an attack occurring in a future 5-minute time window with measurable warning lead times.
+CypherCast AI is a production-grade cybersecurity intelligence platform that analyzes real network telemetry, detects malicious behavior, identifies attack categories, spots behavioral anomalies, and forecasts the probability of an attack occurring in a future 5-minute time window with measurable warning lead times.
 
 ---
 
 ## 1. Project Overview
-Traditional Intrusion Detection Systems (IDS) are predominantly **reactive**—they generate alerts only after malicious packets have penetrated defenses or while an attack is actively causing disruption. **ThreatLens AI** shifts the cybersecurity paradigm from post-breach detection to **predictive early warning**. By analyzing micro-temporal trends, TCP control flag ratios, flow arrival dynamics, and packet size variances across sliding time windows, ThreatLens AI forecasts impending attacks minutes before full attack onset, giving Security Operations Center (SOC) teams vital lead time to deploy countermeasures.
+Traditional Intrusion Detection Systems (IDS) are predominantly **reactive**—they generate alerts only after malicious packets have penetrated defenses or while an attack is actively causing disruption. **CypherCast AI** shifts the cybersecurity paradigm from post-breach detection to **predictive early warning**. By analyzing micro-temporal trends, TCP control flag ratios, flow arrival dynamics, and packet size variances across sliding time windows, CypherCast AI forecasts impending attacks minutes before full attack onset, giving Security Operations Center (SOC) teams vital lead time to deploy countermeasures.
 
 ---
 
@@ -80,7 +80,7 @@ Built and validated on the official **CIC-IDS2017** benchmark dataset:
 ## 6. Dataset Setup
 Ensure raw files are located in the `raw/` directory:
 ```
-ThreatLens/
+CypherCast/
   raw/
     Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv
     Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv
@@ -117,25 +117,25 @@ cd ..
 ---
 
 ## 8. Environment Variables
-Copy `.env.example` to `.env`:
-```bash
-cp .env.example .env
-```
+Use `.env.example` as a reference and export overrides in the shell that starts FastAPI. For example, set `$env:REPLAY_SPEED = "2.5"` in PowerShell, then start or restart the backend. The Settings page displays the effective runtime configuration.
 Key configuration settings:
-- `DATABASE_URL`: `sqlite:///./threatlens.db` (or `postgresql://user:pass@localhost:5432/threatlens`)
+- `DATABASE_URL`: `sqlite:///./cyphercast.db` (or `postgresql://user:pass@localhost:5432/cyphercast`)
 - `WINDOW_SIZE_SECONDS`: 60 (1 minute)
 - `FORECAST_HORIZON_SECONDS`: 300 (5 minutes)
 - `RISK_WEIGHT_CLASSIFIER`: 0.45
 - `RISK_WEIGHT_ANOMALY`: 0.25
 - `RISK_WEIGHT_FORECAST`: 0.30
+- `REPLAY_SPEED`: Default playback speed
+- `CYPHERCAST_API_ORIGIN`: Next.js API proxy target, defaulting to `http://127.0.0.1:8000`
+- `CYPHERCAST_CORS_ORIGINS`: Comma-separated origins for direct browser requests to FastAPI. The default allows local Next.js on port 3000.
 
 ---
 
 ## 9. Database Setup
-ThreatLens AI automatically creates tables on startup via SQLAlchemy ORM.
+CypherCast AI automatically creates tables on startup via SQLAlchemy ORM.
 To run on PostgreSQL:
 ```bash
-export DATABASE_URL="postgresql://postgres:password@localhost:5432/threatlens"
+export DATABASE_URL="postgresql://postgres:password@localhost:5432/cyphercast"
 ```
 
 ---
@@ -144,17 +144,17 @@ export DATABASE_URL="postgresql://postgres:password@localhost:5432/threatlens"
 To execute the complete end-to-end training pipeline sequentially:
 ```bash
 # 1. Ingest raw CSVs, clean, quarantine duplicates, and build dual-track partitions:
-python -m threatlens.data.preprocess
+python -m cyphercast.data.preprocess
 
 # 2. Train all models sequentially, compute SHAP, and register in model registry:
-python -m threatlens.ml.train_all
+python -m cyphercast.ml.train_all
 ```
 
 Individual training commands:
 ```bash
-python -m threatlens.ml.train_classifier
-python -m threatlens.ml.train_anomaly
-python -m threatlens.ml.train_forecaster
+python -m cyphercast.ml.train_classifier
+python -m cyphercast.ml.train_anomaly
+python -m cyphercast.ml.train_forecaster
 ```
 
 ---
@@ -162,7 +162,7 @@ python -m threatlens.ml.train_forecaster
 ## 11. Evaluation & Model Comparison
 Display real empirical evaluation metrics across both tracks:
 ```bash
-python -m threatlens.ml.evaluate
+python -m cyphercast.ml.evaluate
 ```
 **Test Results (v1)**:
 - **Random Forest Baseline**: Macro F1: `0.9719`, Weighted F1: `0.9970`
@@ -176,7 +176,7 @@ python -m threatlens.ml.evaluate
 
 ## 12. Running the Backend Server
 ```bash
-python -m threatlens.api
+python -m cyphercast.api
 # Server runs on http://127.0.0.1:8000
 # Interactive Swagger Documentation: http://127.0.0.1:8000/docs
 ```
@@ -196,9 +196,11 @@ npm run dev
 Replay streams real historical test windows chronologically through production inference:
 ```bash
 # CLI demonstration:
-python -m threatlens.replay
+python -m cyphercast.replay
 ```
-From the UI: Navigate to `/replay` and click **Start Replay** or **Step 1 Window**.
+In the UI, navigate to `/replay` and select **Start replay** or **Step one window**.
+
+The replay cursor and results are saved in the configured database. Rewind returns the cursor to the first window and reuses saved results on subsequent playback. Use a separate `DATABASE_URL` for CLI experiments when the web replay service is running.
 
 ---
 
@@ -207,7 +209,7 @@ From the UI: Navigate to `/replay` and click **Start Replay** or **Step 1 Window
 > **Operational Status Statement:**
 > **"Historical CIC-IDS2017 replay is implemented. Live telemetry adapters (Zeek, TShark, Suricata) are future work."**
 > 
-> ThreatLens AI operates strictly on the CIC-IDS2017 historical benchmark data streamed via the dataset replay engine. Live network packet capture and promiscuous sniffing adapters are planned for subsequent milestones.
+> CypherCast AI operates strictly on the CIC-IDS2017 historical benchmark data streamed via the dataset replay engine. Live network packet capture and promiscuous sniffing adapters are planned for subsequent milestones.
 
 ---
 
@@ -222,18 +224,23 @@ From the UI: Navigate to `/replay` and click **Start Replay** or **Step 1 Window
 | `/api/forecast/timeline` | GET | Historical forecast curves & ground-truth verification |
 | `/api/attacks` | GET | Incident log with SHAP feature attributions |
 | `/api/alerts` | GET | SOC alert queue |
+| `/api/alerts/{id}` | GET | Alert details and available inference context |
 | `/api/alerts/{id}/acknowledge` | PATCH | Acknowledges alert |
 | `/api/alerts/{id}/resolve` | PATCH | Resolves alert |
 | `/api/models` | GET | Model registry manifest |
 | `/api/models/active` | GET | Active model metadata & comparative metrics |
+| `/api/config` | GET | Read-only effective configuration |
+| `/api/evaluation/forecasting-baselines` | GET | Saved forecasting baseline report |
 | `/api/replay/start` | POST | Starts chronological dataset replay |
 | `/api/replay/stop` | POST | Pauses replay |
 | `/api/replay/step` | POST | Steps exactly 1 window |
+| `/api/replay/reset` | POST | Rewinds playback while paused |
+| `/api/replay/status` | GET | Playback state and optional latest result |
 
 ---
 
 ## 17. Explainable AI (SHAP)
-ThreatLens AI integrates `shap.TreeExplainer` on the XGBoost classifier. For every flow evaluated, the backend extracts the top-5 feature drivers and their directional impact:
+CypherCast AI integrates `shap.TreeExplainer` on the XGBoost classifier. For every flow evaluated, the backend extracts the top-5 feature drivers and their directional impact:
 - Example: `Destination Port=21` (+0.82), `min_seg_size_forward=32` (+0.31) $\rightarrow$ Class: `BRUTE_FORCE`.
 
 ---
@@ -296,6 +303,6 @@ Verified tests:
 ---
 
 ## 22. Troubleshooting
-- **Missing Parquet files**: Run `python -m threatlens.data.preprocess` to generate clean partitions.
-- **Model artifacts missing**: Run `python -m threatlens.ml.train_all` to train and register model version `v1`.
-- **Port 8000 in use**: Specify alternative port: `uvicorn threatlens.backend.app:app --port 8001`.
+- **Missing Parquet files**: Run `python -m cyphercast.data.preprocess` to generate clean partitions.
+- **Model artifacts missing**: Run `python -m cyphercast.ml.train_all` to train and register model version `v1`.
+- **Port 8000 in use**: Specify alternative port: `uvicorn cyphercast.backend.app:app --port 8001`.
